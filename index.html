@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Huddle01 — Web3 Video Meetings</title>
+<link rel="icon" href="favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    background:#fff;color:#1e1e1f;
+    overflow-x:hidden;
+    min-height:100vh;
+    position:relative;
+  }
+
+  /* Background images */
+  .bg-clouds{
+    position:fixed;top:0;left:0;width:100%;height:100%;
+    object-fit:cover;z-index:0;pointer-events:none;user-select:none;
+  }
+  .bg-bottom{
+    position:fixed;bottom:0;left:0;width:100%;height:auto;
+    z-index:1;pointer-events:none;user-select:none;
+  }
+
+  /* Navbar */
+  .navbar{
+    position:fixed;top:16px;left:50%;transform:translateX(-50%);
+    width:calc(100% - 24px);max-width:680px;height:52px;
+    background:rgba(9,9,11,0.82);
+    border:1px solid rgba(255,255,255,0.12);
+    border-radius:18px;
+    padding:0 8px 0 14px;
+    display:flex;align-items:center;justify-content:space-between;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    z-index:50;
+    box-shadow:0 4px 24px rgba(0,0,0,0.18);
+  }
+  .navbar-logo{
+    width:36px;height:36px;border-radius:8px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;transition:opacity .2s;
+  }
+  .navbar-logo:hover{opacity:.8}
+  .navbar-logo img{width:30px;height:auto;object-fit:contain}
+
+  .navbar-center{display:flex;align-items:center;gap:2px}
+  .nav-item{
+    position:relative;cursor:pointer;
+    padding:8px 12px;border-radius:8px;
+    color:#F5F5F5;font-size:14px;font-weight:500;
+    transition:background-color .2s;
+    display:flex;align-items:center;gap:6px;
+    user-select:none;white-space:nowrap;
+  }
+  .nav-item:hover{background-color:rgba(132,132,134,0.2)}
+  .nav-item .chev{width:12px;height:12px;opacity:.7;transition:transform .2s}
+  .nav-item:hover .chev{transform:rotate(180deg)}
+  .nav-item .external{width:12px;height:12px;opacity:.7}
+
+  .nav-dropdown{
+    position:absolute;top:calc(100% + 6px);left:0;
+    background:rgba(20,20,21,0.96);
+    border:1px solid rgba(255,255,255,0.12);
+    border-radius:12px;
+    min-width:200px;padding:6px;
+    opacity:0;visibility:hidden;
+    transform:translateY(-6px);
+    transition:opacity .2s, transform .2s, visibility .2s;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    box-shadow:0 8px 32px rgba(0,0,0,0.4);
+    z-index:60;
+  }
+  .nav-item:hover .nav-dropdown,
+  .nav-dropdown:hover{
+    opacity:1;visibility:visible;transform:translateY(0);
+  }
+  .dropdown-item{
+    padding:9px 12px;color:#bebebf;cursor:pointer;
+    font-size:13px;font-weight:500;border-radius:8px;
+    transition:background-color .15s, color .15s;
+    display:flex;align-items:center;gap:10px;
+  }
+  .dropdown-item:hover{background:rgba(255,255,255,0.07);color:#fff}
+  .dropdown-item .dot{
+    width:6px;height:6px;border-radius:50%;
+    background:#3b82f6;flex-shrink:0;
+  }
+  .dropdown-item .dot.green{background:#10b981}
+  .dropdown-item .dot.purple{background:#8b5cf6}
+  .dropdown-item .dot.orange{background:#f59e0b}
+
+  .launch-btn{
+    padding:0 14px;height:34px;
+    background:#F4F4F5;
+    border:none;border-radius:8px;
+    cursor:pointer;
+    font-family:inherit;font-weight:500;font-size:13px;
+    color:#18181B;
+    transition:background-color .2s;
+    flex-shrink:0;
+  }
+  .launch-btn:hover{background:#fff}
+
+  /* Hero */
+  .hero{
+    position:relative;z-index:2;
+    width:100%;min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:120px 20px 200px;
+    text-align:center;
+  }
+  .hero-badge{
+    display:inline-block;
+    background:#EFF4FF;
+    color:rgba(0,64,193,0.85);
+    font-family:'Geist Mono',monospace;
+    font-size:13px;font-weight:500;
+    padding:5px 18px;border-radius:999px;
+    margin-bottom:24px;
+    letter-spacing:.04em;
+  }
+  .hero-title{
+    font-size:clamp(36px,7vw,72px);
+    font-weight:600;color:#1E1E1F;
+    line-height:1.1;letter-spacing:-0.02em;
+    margin-bottom:28px;
+    max-width:760px;
+  }
+  .hero-subtitle{
+    color:rgba(50,50,52,0.85);
+    font-size:15px;line-height:1.55;
+    max-width:560px;margin:0 auto 36px;
+  }
+  .hero-cta{
+    display:flex;gap:12px;justify-content:center;flex-wrap:wrap;
+    margin-bottom:24px;
+  }
+  .btn-primary{
+    padding:0 22px;height:46px;
+    background:#1E1E1F;color:#fff;
+    border:none;border-radius:10px;
+    cursor:pointer;
+    font-family:inherit;font-size:15px;font-weight:500;
+    transition:background-color .2s, transform .1s;
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn-primary:hover{background:#000}
+  .btn-primary:active{transform:scale(0.98)}
+  .btn-secondary{
+    padding:0 22px;height:46px;
+    background:rgba(255,255,255,0.85);
+    color:#1E1E1F;
+    border:1px solid rgba(0,0,0,0.1);
+    border-radius:10px;
+    cursor:pointer;
+    font-family:inherit;font-size:15px;font-weight:500;
+    transition:background-color .2s, transform .1s;
+    backdrop-filter:blur(8px);
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn-secondary:hover{background:#fff;border-color:rgba(0,0,0,0.2)}
+  .btn-secondary:active{transform:scale(0.98)}
+
+  .hero-meeting{
+    position:relative;z-index:3;
+    margin-top:auto;width:100%;max-width:1024px;
+    user-select:none;pointer-events:none;
+  }
+  .hero-meeting img{
+    width:100%;height:auto;display:block;
+  }
+
+  /* Footer */
+  .footer{
+    position:fixed;bottom:0;left:0;width:100%;
+    height:64px;
+    background:linear-gradient(to bottom,rgba(132,132,134,0.08),rgba(20,20,21,0.6));
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    box-shadow:0 0 2px 1px rgba(255,255,255,0.16);
+    border-top-left-radius:24px;border-top-right-radius:24px;
+    z-index:40;
+    display:flex;align-items:center;justify-content:center;
+    padding:0 24px;
+  }
+  .footer-inner{
+    width:100%;max-width:1280px;
+    display:flex;align-items:center;justify-content:space-between;
+    gap:16px;
+  }
+  .footer-left{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .footer-logo{
+    height:22px;width:auto;
+  }
+  .footer-copy{
+    font-family:'Chakra Petch',sans-serif;
+    font-size:12px;color:#BEBEBF;font-weight:500;
+  }
+  .footer-status{
+    display:flex;align-items:center;gap:8px;
+    font-size:13px;color:#fff;font-weight:500;
+    white-space:nowrap;
+  }
+  .status-icon{width:18px;height:18px;flex-shrink:0}
+
+  /* Modal */
+  .modal-backdrop{
+    position:fixed;inset:0;
+    background:rgba(0,0,0,0.5);
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    z-index:998;
+    opacity:0;visibility:hidden;
+    transition:opacity .25s, visibility .25s;
+  }
+  .modal-backdrop.active{opacity:1;visibility:visible}
+
+  .modal{
+    position:fixed;top:50%;left:50%;
+    transform:translate(-50%,calc(-50% + 12px));
+    z-index:999;
+    width:calc(100% - 32px);max-width:440px;
+    background:rgba(35,38,47,0.65);
+    backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+    border:1px solid rgba(255,255,255,0.2);
+    border-radius:16px;
+    padding:28px 24px;
+    opacity:0;visibility:hidden;
+    transition:opacity .25s, transform .25s, visibility .25s;
+    box-shadow:0 24px 64px rgba(0,0,0,0.5);
+  }
+  .modal.active{
+    opacity:1;visibility:visible;
+    transform:translate(-50%,-50%);
+  }
+  .modal-icon{
+    width:48px;height:48px;display:block;margin:0 auto 14px;
+  }
+  .modal-close{
+    position:absolute;top:14px;right:14px;
+    width:32px;height:32px;
+    background:transparent;border:none;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    border-radius:8px;
+    transition:background-color .15s;
+  }
+  .modal-close:hover{background:rgba(255,255,255,0.08)}
+  .modal-close svg{width:20px;height:20px}
+  .modal-title{
+    font-size:17px;font-weight:600;
+    color:#E2E8F0;
+    text-align:center;margin-bottom:10px;
+  }
+  .modal-body{
+    font-size:14px;line-height:1.6;
+    color:rgba(255,255,255,0.78);
+    text-align:center;margin-bottom:20px;
+  }
+  .modal-body a{
+    color:#6BABFF;text-decoration:underline;
+    cursor:pointer;transition:color .15s;
+  }
+  .modal-body a:hover{color:#fff}
+  .modal-actions{
+    display:flex;justify-content:center;gap:10px;
+  }
+  .modal-btn-primary{
+    padding:0 20px;height:38px;
+    background:#fff;color:#000;
+    border:1px solid #A1A1A1;border-radius:8px;
+    cursor:pointer;
+    font-family:'Chakra Petch',sans-serif;
+    font-size:14px;font-weight:600;
+    transition:background-color .15s;
+  }
+  .modal-btn-primary:hover{background:#F5F5F5}
+  .modal-btn-link{
+    padding:0 20px;height:38px;
+    background:transparent;color:#fff;
+    border:1px solid rgba(255,255,255,0.25);border-radius:8px;
+    cursor:pointer;
+    font-family:'Chakra Petch',sans-serif;
+    font-size:14px;font-weight:600;
+    transition:background-color .15s, border-color .15s;
+    text-decoration:none;
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .modal-btn-link:hover{
+    background:rgba(255,255,255,0.06);
+    border-color:rgba(255,255,255,0.5);
+  }
+
+  /* Toast */
+  .toast{
+    position:fixed;bottom:88px;left:50%;
+    transform:translate(-50%,20px);
+    background:rgba(20,20,21,0.96);
+    color:#fff;
+    border:1px solid rgba(255,255,255,0.12);
+    padding:10px 18px;border-radius:10px;
+    font-size:13px;font-weight:500;
+    z-index:1000;
+    backdrop-filter:blur(8px);
+    opacity:0;visibility:hidden;
+    transition:opacity .25s, transform .25s, visibility .25s;
+    box-shadow:0 8px 32px rgba(0,0,0,0.4);
+    white-space:nowrap;
+    max-width:calc(100% - 32px);
+  }
+  .toast.active{opacity:1;visibility:visible;transform:translate(-50%,0)}
+
+  /* Mobile */
+  @media (max-width:640px){
+    .navbar{
+      width:calc(100% - 16px);
+      max-width:none;
+      height:48px;
+      padding:0 6px 0 10px;
+    }
+    .nav-item{font-size:13px;padding:6px 8px}
+    .nav-item .chev,.nav-item .external{width:11px;height:11px}
+    .navbar-logo{width:32px;height:32px}
+    .navbar-logo img{width:26px}
+    .launch-btn{padding:0 10px;height:30px;font-size:12px}
+    .navbar-center{gap:0}
+    .hero{padding:90px 16px 180px}
+    .hero-title{font-size:36px}
+    .hero-subtitle{font-size:14px}
+    .footer{height:54px;padding:0 14px}
+    .footer-copy{font-size:10px}
+    .footer-status{font-size:11px}
+    .footer-logo{height:16px}
+    .modal{padding:24px 18px}
+    .modal-actions{flex-direction:column}
+    .modal-btn-primary,.modal-btn-link{width:100%;justify-content:center}
+    .toast{bottom:72px}
+  }
+
+  @media (max-width:380px){
+    .nav-item{padding:6px 6px;font-size:12px}
+    .launch-btn{padding:0 8px;font-size:11px}
+  }
+</style>
+</head>
+<body>
+  <!-- Background -->
+  <img src="clouds.png" alt="" class="bg-clouds">
+  <img src="small-bg.png" alt="" class="bg-bottom">
+
+  <!-- Navbar -->
+  <nav class="navbar" aria-label="Main navigation">
+    <a href="#" class="navbar-logo" onclick="event.preventDefault();window.scrollTo({top:0,behavior:'smooth'})">
+      <img src="logo.png" alt="Huddle01">
+    </a>
+
+    <div class="navbar-center">
+      <!-- Use -->
+      <div class="nav-item" tabindex="0">
+        <span>Use</span>
+        <svg class="chev" viewBox="0 0 12 8" fill="none"><path d="M1 1L6 6L11 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="nav-dropdown">
+          <div class="dropdown-item" onclick="openModal('join')"><span class="dot green"></span>Join Meeting</div>
+          <div class="dropdown-item" onclick="openModal('create')"><span class="dot"></span>Create Meeting</div>
+          <div class="dropdown-item" onclick="showToast('Meet App available in the desktop client')"><span class="dot purple"></span>Meet</div>
+          <div class="dropdown-item" onclick="showToast('Spaces available in the desktop client')"><span class="dot orange"></span>Spaces</div>
+        </div>
+      </div>
+
+      <!-- Build -->
+      <div class="nav-item" tabindex="0" onclick="openLink('https://huddle01.com/docs')">
+        <span>Build</span>
+        <svg class="external" viewBox="0 0 12 12" fill="none"><path d="M2 10L10 2M2 2H10V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+
+      <!-- Learn -->
+      <div class="nav-item" tabindex="0">
+        <span>Learn</span>
+        <svg class="chev" viewBox="0 0 12 8" fill="none"><path d="M1 1L6 6L11 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="nav-dropdown">
+          <div class="dropdown-item" onclick="openLink('https://huddle01.com/blog')"><span class="dot"></span>Blog</div>
+          <div class="dropdown-item" onclick="openLink('https://huddle01.com/docs')"><span class="dot green"></span>Documentation</div>
+          <div class="dropdown-item" onclick="openLink('https://huddle01.com/whitepaper')"><span class="dot purple"></span>Whitepaper</div>
+          <div class="dropdown-item" onclick="openLink('https://huddle01.com/community')"><span class="dot orange"></span>Community</div>
+        </div>
+      </div>
+
+      <!-- About -->
+      <div class="nav-item" tabindex="0">
+        <span>About</span>
+        <svg class="chev" viewBox="0 0 12 8" fill="none"><path d="M1 1L6 6L11 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="nav-dropdown">
+          <div class="dropdown-item" onclick="openLink('https://huddle01.com/about')"><span class="dot"></span>Our Story</div>
+          <div class="dropdown-item" onclick="openLink('https://huddle01.com/careers')"><span class="dot green"></span>Careers</div>
+          <div class="dropdown-item" onclick="openLink('https://huddle01.com/brand')"><span class="dot purple"></span>Brand Assets</div>
+          <div class="dropdown-item" onclick="openLink('https://huddle01.com/contact')"><span class="dot orange"></span>Contact</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="launch-btn" onclick="openModal('launch')">Launch Meet App</button>
+  </nav>
+
+  <!-- Hero -->
+  <main class="hero">
+    <div class="hero-badge">MEET</div>
+    <h1 class="hero-title">High quality<br>web3 video calls</h1>
+    <p class="hero-subtitle">
+      Wallet &amp; social login, token-gating, recording, multi-streaming and group chat.
+      Start or join a meeting in one click.
+    </p>
+    <div class="hero-cta">
+      <button class="btn-primary" onclick="openModal('create')">
+        Create Meeting
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1V13M1 7H13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <button class="btn-secondary" onclick="openModal('join')">
+        Join Meeting
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7L11 7M11 7L7 3M11 7L7 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <div class="hero-meeting">
+      <img src="meeting.png" alt="Huddle01 meeting preview">
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-left">
+        <img src="long-logo.png" alt="Huddle01" class="footer-logo">
+        <span class="footer-copy">Copyright © 2026 Graphene 01 Labs, a BVI entity. All rights reserved.</span>
+      </div>
+      <div class="footer-status">
+        <svg class="status-icon" viewBox="0 0 18 19" fill="none">
+          <path d="M9 18.5C13.9706 18.5 18 14.4706 18 9.5C18 4.52944 13.9706 0.5 9 0.5C4.02944 0.5 0 4.52944 0 9.5C0 14.4706 4.02944 18.5 9 18.5Z" fill="#10B981" fill-opacity="0.2"/>
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M9 15.5C12.3137 15.5 15 12.8137 15 9.5C15 6.18629 12.3137 3.5 9 3.5C5.68629 3.5 3 6.18629 3 9.5C3 12.8137 5.68629 15.5 9 15.5ZM11.82 8.01C11.93 7.9 12 7.76 12 7.61C12 7.46 11.93 7.32 11.82 7.21C11.71 7.1 11.57 7.04 11.42 7.04C11.27 7.04 11.13 7.1 11.02 7.21C9.92 8.27 8.93 9.48 8.1 10.81L6.96 9.67C6.85 9.56 6.71 9.5 6.56 9.49C6.41 9.49 6.27 9.55 6.16 9.65C6.05 9.76 5.99 9.9 5.99 10.06C5.99 10.21 6.05 10.35 6.16 10.46L7.81 12.11C7.94 12.24 8.13 12.3 8.31 12.27C8.5 12.24 8.65 12.13 8.7 11.99C9.55 10.52 10.6 9.18 11.82 8.01Z" fill="#10B981"/>
+        </svg>
+        <span>All services are online</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="closeModal()"></div>
+  <div class="modal" id="errorModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalDesc">
+    <button class="modal-close" onclick="closeModal()" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M5 5L19 19M19 5L5 19" stroke="white" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <img src="share.svg" alt="" class="modal-icon">
+    <h2 class="modal-title" id="modalTitle">Install Huddle to continue</h2>
+    <p class="modal-body" id="modalDesc">
+      To <span id="modalAction">join or create</span> a meeting, please install the Huddle desktop application.
+      <br><br>
+      Already installed? Press the button again. Otherwise,
+      <a href="https://huddle01.com/download" target="_blank" rel="noopener">download Huddle manually</a>.
+    </p>
+    <div class="modal-actions">
+      <a href="https://huddle01.com/download" target="_blank" rel="noopener" class="modal-btn-link">
+        Download
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 10L10 2M2 2H10V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <button class="modal-btn-primary" onclick="closeModal()">Ok</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function(){
+      const backdrop = document.getElementById('modalBackdrop');
+      const modal = document.getElementById('errorModal');
+      const actionEl = document.getElementById('modalAction');
+      const toast = document.getElementById('toast');
+      let lastTrigger = null;
+      let toastTimer = null;
+
+      const actionLabels = {
+        join: 'join',
+        create: 'create',
+        launch: 'launch'
+      };
+
+      window.openModal = function(action){
+        lastTrigger = document.activeElement;
+        if (action && actionLabels[action]) {
+          actionEl.textContent = action === 'launch' ? 'launch' : actionLabels[action];
+        } else {
+          actionEl.textContent = 'join or create';
+        }
+        backdrop.classList.add('active');
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        const btn = modal.querySelector('.modal-btn-primary');
+        if (btn) setTimeout(function(){ btn.focus(); }, 50);
+      };
+
+      window.closeModal = function(){
+        backdrop.classList.remove('active');
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+        if (lastTrigger && lastTrigger.focus) {
+          try { lastTrigger.focus(); } catch(e){}
+        }
+      };
+
+      window.openLink = function(url){
+        window.open(url, '_blank', 'noopener');
+      };
+
+      window.showToast = function(message){
+        toast.textContent = message;
+        toast.classList.add('active');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function(){
+          toast.classList.remove('active');
+        }, 2400);
+      };
+
+      document.addEventListener('keydown', function(e){
+        if (e.key === 'Escape' && modal.classList.contains('active')){
+          closeModal();
+        }
+      });
+
+      // Click outside dropdowns closes them on touch devices via blur
+      document.querySelectorAll('.nav-item').forEach(function(item){
+        item.addEventListener('click', function(e){
+          if (e.target.closest('.dropdown-item')) return;
+          // toggle on mobile
+          if (window.matchMedia('(hover: none)').matches){
+            const dd = item.querySelector('.nav-dropdown');
+            if (dd){
+              const open = dd.style.opacity === '1';
+              document.querySelectorAll('.nav-dropdown').forEach(function(d){
+                d.style.opacity = '';
+                d.style.visibility = '';
+                d.style.transform = '';
+              });
+              if (!open){
+                dd.style.opacity = '1';
+                dd.style.visibility = 'visible';
+                dd.style.transform = 'translateY(0)';
+              }
+            }
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
